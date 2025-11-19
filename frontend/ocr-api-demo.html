@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR API 使用示例</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: #555;
+            font-size: 18px;
+        }
+        
+        label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        input[type="file"] {
+            padding: 5px;
+            margin: 10px 0;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 10px 10px 10px 0;
+            font-size: 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        #progress {
+            margin: 15px 0;
+            padding: 10px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            display: none;
+        }
+        
+        #progress.show {
+            display: block;
+        }
+        
+        #stats {
+            margin: 10px 0;
+            padding: 10px;
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            display: none;
+        }
+        
+        #stats.show {
+            display: block;
+        }
+        
+        #result {
+            margin: 15px 0;
+            padding: 15px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-height: 100px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 10px;
+            border-left: 4px solid #c62828;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 OCR API 使用示例-CPU</h1>
+    
+    <p>
+        本页面演示如何使用 <code>OCRApi</code> 类进行 OCR 识别。<br>
+        支持自动识别文件类型（PDF/图片），统一接口调用。
+    </p>
+
+    <!-- 文件选择 -->
+    <div class="section">
+        <h2>📁 选择文件</h2>
+        <label>选择文件：</label>
+        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png">
+        <span id="fileInfo">未选择任何文件</span>
+        <br><br>
+        <button id="recognizeBtn" disabled>开始识别</button>
+    </div>
+
+    <!-- 进度显示 -->
+    <div id="progress"></div>
+
+    <!-- 错误信息 -->
+    <div class="error" id="error"></div>
+
+    <!-- 统计信息 -->
+    <div id="stats"></div>
+
+    <!-- 识别结果 -->
+    <div class="section">
+        <h2>📄 识别结果</h2>
+        <div id="result">等待识别...</div>
+    </div>
+
+    <script src="../pdfJsSource/pdf.min.js"></script>
+    <script src="ocr-api-config.js"></script>
+    <script src="ocr-api.js"></script>
+    <script>
+        // 初始化 PDF.js
+        const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+        pdfjsLib.GlobalWorkerOptions.workerSrc = baseUrl + '/../pdfJsSource/pdf.worker.min.js';
+
+        // 创建 OCR API 实例
+        const ocr = new OCRApi();
+        
+        // DOM 元素
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        const progress = document.getElementById('progress');
+        const error = document.getElementById('error');
+        const stats = document.getElementById('stats');
+        const result = document.getElementById('result');
+        
+        let selectedFile = null;
+        
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                recognizeBtn.disabled = false;
+                
+                const fileName = selectedFile.name;
+                const fileSize = (selectedFile.size / 1024 / 1024).toFixed(2);
+                fileInfo.textContent = `${fileName} (${fileSize} MB)`;
+                
+                // 重置显示
+                result.textContent = '等待识别...';
+                stats.classList.remove('show');
+                error.classList.remove('show');
+                
+                console.log(`已选择: ${fileName}`);
+            } else {
+                selectedFile = null;
+                recognizeBtn.disabled = true;
+                fileInfo.textContent = '未选择任何文件';
+            }
+        });
+        
+        // 开始识别
+        recognizeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            // 重置显示
+            progress.classList.add('show');
+            stats.classList.remove('show');
+            error.classList.remove('show');
+            result.textContent = '识别中...';
+            recognizeBtn.disabled = true;
+            
+            try {
+                const res = await ocr.recognize(selectedFile, {
+                    onProgress: (p) => {
+                        progress.textContent = `📊 进度: ${p.percent}% - ${p.message}`;
+                    },
+                    onPageComplete: (pageNum, text, success, err) => {
+                        console.log(`第 ${pageNum} 页: ${success ? '✅ 完成' : '❌ 失败 - ' + err}`);
+                    }
+                });
+                
+                // 显示结果
+                if (res.success) {
+                    result.textContent = res.text || '（未识别到文字）';
+                    
+                    let statsHtml = `✅ <strong>识别成功</strong><br>`;
+                    statsHtml += `⏱️ 总耗时: ${res.duration}秒<br>`;
+                    statsHtml += `📄 文件类型: ${res.type}<br>`;
+                    
+                    if (res.type === 'pdf') {
+                        statsHtml += `📚 总页数: ${res.pages}<br>`;
+                        statsHtml += `✅ 成功: ${res.successPages} 页`;
+                        if (res.failedPages > 0) {
+                            statsHtml += ` | ❌ 失败: ${res.failedPages} 页`;
+                        }
+                        statsHtml += `<br>`;
+                    }
+                    
+                    stats.innerHTML = statsHtml;
+                    stats.classList.add('show');
+                    
+                    console.log('识别完成:', res);
+                } else {
+                    throw new Error(res.error);
+                }
+            } catch (err) {
+                error.textContent = '❌ 识别失败: ' + err.message;
+                error.classList.add('show');
+                result.textContent = '识别失败';
+                console.error('识别失败:', err);
+            } finally {
+                progress.classList.remove('show');
+                recognizeBtn.disabled = false;
+            }
+        });
+        
+        console.log('🚀 OCR API 示例页面已加载');
+    </script>
+</body>
+</html>

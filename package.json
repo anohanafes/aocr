@@ -1,0 +1,57 @@
+{
+  "name": "@anohanafes/aocr",
+  "version": "1.0.0",
+  "description": "轻量级离线 OCR 识别库，基于 PP-OCRv4/v5 ONNX 模型，支持 PDF 和图片识别，可无缝集成到 Vue、React 等前端框架",
+  "main": "frontend/ocr-api.js",
+  "scripts": {
+    "start": "cd backend && python app.py",
+    "demo": "echo 'Please open frontend/ocr-api-demo.html in your browser'"
+  },
+  "keywords": [
+    "ocr",
+    "pdf",
+    "image-recognition",
+    "text-recognition",
+    "paddleocr",
+    "rapidocr",
+    "pp-ocr",
+    "onnx",
+    "vue",
+    "react",
+    "chinese-ocr",
+    "offline-ocr",
+    "frontend-ocr"
+  ],
+  "author": "anohanafes <519855937@qq.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anohanafes/aocr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/anohanafes/aocr/issues"
+  },
+  "homepage": "https://github.com/anohanafes/aocr#readme",
+  "files": [
+    "frontend/",
+    "backend/",
+    "models/",
+    "pdfJsSource/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=14.0.0",
+    "python": ">=3.7.0"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "peerDependencies": {
+    "pdfjs-dist": ">=3.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
+
